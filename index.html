@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini ERP</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--primary:#1a73e8;--success:#34a853;--warning:#f59e0b;--danger:#ea4335;--bg:#f5f5f7;--card:#fff;--border:#e5e5e5;--text:#1d1d1f;--text2:#86868b;--sidebar-w:220px}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue","PingFang SC",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+/* Login */
+.login-page{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#f5f7fa 0%,#c3cfe2 100%)}
+.login-card{background:#fff;border-radius:16px;padding:40px;width:380px;box-shadow:0 8px 32px rgba(0,0,0,.1)}
+.login-card h1{font-size:24px;text-align:center;margin-bottom:8px}
+.login-card .subtitle{text-align:center;color:var(--text2);font-size:14px;margin-bottom:32px}
+.form-group{margin-bottom:20px;position:relative}
+.form-group label{display:block;font-size:13px;color:var(--text2);margin-bottom:6px}
+.form-group input{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;transition:border .2s}
+.form-group input:focus{border-color:var(--primary)}
+.form-group input.error{border-color:var(--danger)}
+.form-group .error-msg{color:var(--danger);font-size:12px;margin-top:4px;display:none}
+.form-group .error-msg.show{display:block}
+.pwd-toggle{position:absolute;right:12px;top:32px;cursor:pointer;color:var(--text2);font-size:14px;user-select:none}
+.login-error{color:var(--danger);font-size:13px;text-align:center;margin-bottom:12px;display:none}
+.login-error.show{display:block}
+.btn{padding:10px 20px;border:none;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff;width:100%;justify-content:center}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-primary.loading{opacity:.7;pointer-events:none}
+.btn-success{background:var(--success);color:#fff}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.quick-logins{display:flex;gap:8px;justify-content:center;margin-top:20px}
+.quick-logins button{background:none;border:none;color:var(--primary);font-size:13px;cursor:pointer;padding:4px 8px;border-radius:4px}
+.quick-logins button:hover{background:rgba(26,115,232,.08)}
+/* App Layout */
+.app{display:none;height:100vh}
+.app.active{display:flex}
+.sidebar{width:var(--sidebar-w);background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-logo{padding:20px;font-size:18px;font-weight:600;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.sidebar-nav{flex:1;padding:8px}
+.nav-item{padding:10px 16px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--text2);display:flex;align-items:center;gap:10px;margin-bottom:2px;transition:all .15s}
+.nav-item:hover{background:rgba(26,115,232,.06);color:var(--text)}
+.nav-item.active{background:rgba(26,115,232,.1);color:var(--primary);font-weight:500}
+.sidebar-user{padding:16px;border-top:1px solid var(--border);cursor:pointer;display:flex;align-items:center;gap:10px}
+.sidebar-user:hover{background:#f9f9f9}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex-shrink:0}
+.user-info{flex:1;min-width:0}
+.user-name{font-size:14px;font-weight:500}
+.user-role{font-size:12px;color:var(--text2)}
+.role-menu{position:absolute;bottom:70px;left:16px;background:#fff;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.12);padding:8px;width:188px;display:none;z-index:100}
+.role-menu.show{display:block}
+.role-menu-item{padding:8px 12px;border-radius:6px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:8px}
+.role-menu-item:hover{background:#f5f5f7}
+.role-menu-item.active{color:var(--primary);font-weight:500}
+.role-menu-divider{height:1px;background:var(--border);margin:4px 0}
+/* Main */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{height:56px;background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0}
+.topbar-title{font-size:16px;font-weight:600;flex:1}
+.search-box{position:relative}
+.search-box input{padding:8px 12px 8px 32px;border:1px solid var(--border);border-radius:8px;font-size:13px;width:200px;outline:none}
+.search-box input:focus{border-color:var(--primary)}
+.search-box::before{content:'🔍';position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12px}
+.notif-bell{position:relative;cursor:pointer;font-size:20px;padding:4px}
+.notif-badge{position:absolute;top:-2px;right:-4px;background:var(--danger);color:#fff;font-size:10px;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:600}
+.topbar-avatar{cursor:pointer;position:relative}
+.avatar-menu{position:absolute;top:44px;right:0;background:#fff;border-radius:12px;box-shadow:0 4px 24px rgba(0,0,0,.12);padding:8px;width:160px;display:none;z-index:100}
+.avatar-menu.show{display:block}
+.content{flex:1;overflow-y:auto;padding:24px}
+/* Notification Panel */
+.notif-overlay{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:200;display:none}
+.notif-overlay.show{display:block}
+.notif-panel{position:fixed;top:0;right:-380px;width:380px;height:100vh;background:#fff;box-shadow:-4px 0 24px rgba(0,0,0,.1);z-index:201;transition:right .3s;display:flex;flex-direction:column}
+.notif-panel.show{right:0}
+.notif-header{padding:20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.notif-header h3{font-size:16px}
+.notif-tabs{display:flex;gap:0;padding:0 20px;border-bottom:1px solid var(--border)}
+.notif-tab{padding:10px 16px;font-size:13px;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s}
+.notif-tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.notif-list{flex:1;overflow-y:auto}
+.notif-item{padding:14px 20px;border-bottom:1px solid #f0f0f0;cursor:pointer;display:flex;gap:10px;transition:background .15s}
+.notif-item:hover{background:#f9f9f9}
+.notif-item.unread{border-left:3px solid var(--primary)}
+.notif-item .notif-content{flex:1}
+.notif-item .notif-title{font-size:13px;font-weight:500;margin-bottom:4px}
+.notif-item .notif-desc{font-size:12px;color:var(--text2)}
+.notif-item .notif-time{font-size:11px;color:#bbb;margin-top:4px}
+.notif-footer{padding:12px 20px;border-top:1px solid var(--border);text-align:center}
+.notif-footer button{background:none;border:none;color:var(--primary);font-size:13px;cursor:pointer}
+/* Dashboard */
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+.stat-card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.06);cursor:pointer;transition:transform .15s}
+.stat-card:hover{transform:translateY(-2px)}
+.stat-card .stat-label{font-size:13px;color:var(--text2);margin-bottom:8px}
+.stat-card .stat-value{font-size:28px;font-weight:700}
+.stat-card .stat-change{font-size:12px;margin-top:4px}
+.stat-card .stat-change.up{color:var(--success)}
+.stat-card .stat-change.down{color:var(--danger)}
+.charts-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px}
+.chart-card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.chart-card h3{font-size:14px;margin-bottom:16px}
+.bar-chart{display:flex;align-items:flex-end;gap:16px;height:160px;padding-top:8px}
+.bar-group{flex:1;display:flex;flex-direction:column;align-items:center;height:100%}
+.bar{width:100%;background:var(--primary);border-radius:4px 4px 0 0;transition:height .3s;position:relative;cursor:pointer;min-height:4px;margin-top:auto}
+.bar:hover{filter:brightness(1.1)}
+.bar .tooltip{display:none;position:absolute;top:-28px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:4px 8px;border-radius:4px;font-size:11px;white-space:nowrap}
+.bar:hover .tooltip{display:block}
+.bar-label{font-size:11px;color:var(--text2);margin-top:6px}
+.donut-chart{width:140px;height:140px;border-radius:50%;margin:0 auto 16px;position:relative}
+.donut-center{position:absolute;inset:30px;background:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600}
+.donut-legend{display:flex;flex-direction:column;gap:6px}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:12px}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+.lists-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.list-card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.list-card h3{font-size:14px;margin-bottom:12px}
+.activity-item{padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:13px;display:flex;justify-content:space-between}
+.activity-item:last-child{border:none}
+.activity-time{color:var(--text2);font-size:11px}
+.todo-item{padding:8px 0;border-bottom:1px solid #f5f5f5;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.todo-item:hover{color:var(--primary)}
+/* Table Page */
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.page-header h2{font-size:18px}
+.filter-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.filter-bar select,.filter-bar input{padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;outline:none}
+.filter-bar select:focus,.filter-bar input:focus{border-color:var(--primary)}
+.table-card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.06);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead{background:#fafafa}
+th{padding:12px 14px;text-align:left;font-weight:500;color:var(--text2);cursor:pointer;user-select:none;white-space:nowrap;border-bottom:1px solid var(--border)}
+th:hover{color:var(--text)}
+th.sortable::after{content:'↕';margin-left:4px;opacity:.3}
+th.sort-asc::after{content:'↑';opacity:1}
+th.sort-desc::after{content:'↓';opacity:1}
+td{padding:12px 14px;border-bottom:1px solid #f5f5f5}
+tr:hover{background:#fafcff}
+.tag{display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:500}
+.tag-draft{background:#f0f0f0;color:#666}
+.tag-pending{background:#e8f0fe;color:var(--primary)}
+.tag-approved{background:#e6f4ea;color:var(--success)}
+.tag-rejected{background:#fce8e6;color:var(--danger)}
+.mini-progress{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text2)}
+.mini-progress-bar{width:60px;height:4px;background:#eee;border-radius:2px;overflow:hidden}
+.mini-progress-fill{height:100%;background:var(--primary);border-radius:2px;transition:width .3s}
+.pagination{display:flex;align-items:center;justify-content:center;gap:8px;padding:16px}
+.pagination button{padding:6px 12px;border:1px solid var(--border);background:#fff;border-radius:6px;font-size:13px;cursor:pointer}
+.pagination button:hover:not(:disabled){border-color:var(--primary);color:var(--primary)}
+.pagination button:disabled{opacity:.4;cursor:default}
+.pagination .page-info{font-size:13px;color:var(--text2)}
+.checkbox{width:16px;height:16px;cursor:pointer;accent-color:var(--primary)}
+.batch-bar{display:flex;align-items:center;gap:12px;padding:8px 14px;background:#e8f0fe;font-size:13px;color:var(--primary)}
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300;display:none;align-items:center;justify-content:center}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:16px;width:600px;max-height:85vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.15)}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:16px}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--text2);padding:4px}
+.modal-body{padding:24px}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.form-row{margin-bottom:16px}
+.form-row label{display:block;font-size:13px;color:var(--text2);margin-bottom:6px}
+.form-row label .required{color:var(--danger)}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;outline:none;font-family:inherit}
+.form-row textarea{resize:vertical;min-height:60px}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{border-color:var(--primary)}
+.form-row input.error,.form-row select.error,.form-row textarea.error{border-color:var(--danger)}
+.form-row .field-error{color:var(--danger);font-size:12px;margin-top:4px;display:none}
+.form-row .field-error.show{display:block}
+/* Detail items */
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.detail-item{font-size:13px}
+.detail-item .detail-label{color:var(--text2);margin-bottom:2px}
+.detail-item .detail-value{font-weight:500}
+/* Items table in form */
+.items-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px}
+.items-table th{background:#fafafa;padding:8px 10px;text-align:left;font-weight:500;font-size:12px;color:var(--text2);border-bottom:1px solid var(--border)}
+.items-table td{padding:6px 10px;border-bottom:1px solid #f5f5f5}
+.items-table input{padding:6px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;width:100%;outline:none}
+.items-table input:focus{border-color:var(--primary)}
+.add-item-btn{font-size:12px;color:var(--primary);background:none;border:none;cursor:pointer;padding:4px 0}
+.remove-item{color:var(--danger);cursor:pointer;font-size:14px;background:none;border:none}
+.total-row{text-align:right;font-size:14px;font-weight:600;padding:8px 0}
+/* Approval flow */
+.approval-flow{margin:20px 0}
+.approval-flow h4{font-size:14px;margin-bottom:12px}
+.flow-steps{display:flex;align-items:center;gap:0;overflow-x:auto;padding:8px 0}
+.flow-step{display:flex;align-items:center;flex-shrink:0}
+.step-node{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:80px}
+.step-circle{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;border:2px solid #ddd;background:#fff;color:#999}
+.step-circle.done{background:var(--success);border-color:var(--success);color:#fff}
+.step-circle.current{background:var(--primary);border-color:var(--primary);color:#fff;animation:pulse 2s infinite}
+.step-circle.rejected{background:var(--danger);border-color:var(--danger);color:#fff}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(26,115,232,.3)}50%{box-shadow:0 0 0 8px rgba(26,115,232,0)}}
+.step-label{font-size:11px;color:var(--text2);text-align:center}
+.step-connector{width:32px;height:2px;background:#ddd;flex-shrink:0}
+.step-connector.done{background:var(--success)}
+/* Timeline */
+.timeline{margin-top:16px}
+.timeline-item{display:flex;gap:12px;padding-bottom:16px;position:relative}
+.timeline-item::before{content:'';position:absolute;left:15px;top:28px;bottom:0;width:1px;background:#eee}
+.timeline-item:last-child::before{display:none}
+.timeline-dot{width:10px;height:10px;border-radius:50%;background:var(--success);margin-top:4px;flex-shrink:0;z-index:1;border:3px solid #e6f4ea}
+.timeline-dot.pending{background:#ddd;border-color:#f0f0f0}
+.timeline-dot.rejected{background:var(--danger);border-color:#fce8e6}
+.timeline-content{flex:1}
+.timeline-header{font-size:13px;font-weight:500}
+.timeline-time{font-size:11px;color:var(--text2)}
+.timeline-comment{font-size:12px;color:#666;margin-top:2px;background:#f9f9f9;padding:6px 10px;border-radius:6px}
+/* Reject modal */
+.reject-input{margin-top:12px}
+.reject-input textarea{width:100%;padding:10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;min-height:80px;outline:none;font-family:inherit}
+.reject-input textarea:focus{border-color:var(--primary)}
+</style>
+</head>
+<body>
+
+<!-- Login Page -->
+<div class="login-page" id="loginPage">
+<div class="login-card">
+  <h1>🏢 Mini ERP</h1>
+  <p class="subtitle">企业资源管理演示系统</p>
+  <div class="login-error" id="loginError">用户名或密码错误</div>
+  <div class="form-group">
+    <label>用户名</label>
+    <input type="text" id="loginUser" placeholder="请输入用户名">
+    <div class="error-msg" id="userError">请输入用户名</div>
+  </div>
+  <div class="form-group">
+    <label>密码</label>
+    <input type="password" id="loginPass" placeholder="请输入密码">
+    <span class="pwd-toggle" id="pwdToggle">👁</span>
+    <div class="error-msg" id="passError">请输入密码</div>
+  </div>
+  <button class="btn btn-primary" id="loginBtn" onclick="doLogin()">登 录</button>
+  <div class="quick-logins">
+    <button onclick="quickLogin('admin')">管理员登录</button>
+    <button onclick="quickLogin('manager')">经理登录</button>
+    <button onclick="quickLogin('staff')">员工登录</button>
+  </div>
+</div>
+</div>
+
+<!-- App -->
+<div class="app" id="app">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">🏢 Mini ERP</div>
+    <div class="sidebar-nav">
+      <div class="nav-item active" data-page="dashboard" onclick="switchPage('dashboard')">📊 仪表盘</div>
+      <div class="nav-item" data-page="purchase" onclick="switchPage('purchase')">🛒 采购管理</div>
+      <div class="nav-item" data-page="expense" onclick="switchPage('expense')">💰 财务报销</div>
+    </div>
+    <div class="sidebar-user" onclick="toggleRoleMenu()">
+      <div class="avatar" id="sideAvatar">A</div>
+      <div class="user-info">
+        <div class="user-name" id="sideName">管理员</div>
+        <div class="user-role" id="sideRole">超级管理员</div>
+      </div>
+    </div>
+    <div class="role-menu" id="roleMenu">
+      <div class="role-menu-item" onclick="switchRole('admin')">👑 管理员</div>
+      <div class="role-menu-item" onclick="switchRole('manager')">👔 经理</div>
+      <div class="role-menu-item" onclick="switchRole('staff')">👤 员工</div>
+      <div class="role-menu-divider"></div>
+      <div class="role-menu-item" onclick="doLogout()" style="color:var(--danger)">退出登录</div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="pageTitle">仪表盘</div>
+      <div class="search-box"><input type="text" placeholder="搜索单号..." id="globalSearch" onkeyup="globalSearchHandler(event)"></div>
+      <div class="notif-bell" onclick="toggleNotifPanel()">🔔<div class="notif-badge" id="notifBadge">5</div></div>
+      <div class="topbar-avatar" onclick="toggleAvatarMenu()">
+        <div class="avatar" id="topAvatar">A</div>
+        <div class="avatar-menu" id="avatarMenu">
+          <div class="role-menu-item" onclick="toggleRoleMenu()">🔄 切换角色</div>
+          <div class="role-menu-divider"></div>
+          <div class="role-menu-item" onclick="doLogout()" style="color:var(--danger)">退出登录</div>
+        </div>
+      </div>
+    </div>
+    <div class="content" id="contentArea"></div>
+  </div>
+</div>
+
+<!-- Notification Panel -->
+<div class="notif-overlay" id="notifOverlay" onclick="toggleNotifPanel()"></div>
+<div class="notif-panel" id="notifPanel">
+  <div class="notif-header"><h3>通知</h3><button class="modal-close" onclick="toggleNotifPanel()">✕</button></div>
+  <div class="notif-tabs">
+    <div class="notif-tab active" data-filter="all" onclick="filterNotifs('all',this)">全部</div>
+    <div class="notif-tab" data-filter="pending" onclick="filterNotifs('pending',this)">待审批</div>
+    <div class="notif-tab" data-filter="done" onclick="filterNotifs('done',this)">已完成</div>
+  </div>
+  <div class="notif-list" id="notifList"></div>
+  <div class="notif-footer"><button onclick="markAllRead()">全部已读</button></div>
+</div>
+
+<!-- Modals will be injected dynamically -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
+  <div class="modal" id="modalContent" onclick="event.stopPropagation()"></div>
+</div>
+
+<script>
+// ==================== DATA ====================
+const USERS = {
+  admin: { name: '张伟', role: '管理员', pass: 'admin123', dept: '行政部' },
+  manager: { name: '李娜', role: '经理', pass: 'manager123', dept: '技术部' },
+  staff: { name: '王磊', role: '员工', pass: 'staff123', dept: '技术部' }
+};
+
+const EMPLOYEES = [
+  {id:'EMP-001',name:'张伟',dept:'行政部',title:'总经理'},
+  {id:'EMP-002',name:'李娜',dept:'技术部',title:'技术经理'},
+  {id:'EMP-003',name:'王磊',dept:'技术部',title:'前端工程师'},
+  {id:'EMP-004',name:'赵敏',dept:'销售部',title:'销售经理'},
+  {id:'EMP-005',name:'陈晨',dept:'技术部',title:'后端工程师'},
+  {id:'EMP-006',name:'刘洋',dept:'销售部',title:'销售代表'},
+  {id:'EMP-007',name:'黄丽',dept:'行政部',title:'财务主管'},
+  {id:'EMP-008',name:'周杰',dept:'技术部',title:'测试工程师'},
+  {id:'EMP-009',name:'吴芳',dept:'行政部',title:'行政专员'},
+  {id:'EMP-010',name:'郑强',dept:'销售部',title:'销售代表'},
+  {id:'EMP-011',name:'孙鹏',dept:'技术部',title:'产品经理'},
+  {id:'EMP-012',name:'马超',dept:'技术部',title:'运维工程师'},
+  {id:'EMP-013',name:'朱琳',dept:'销售部',title:'客户经理'},
+  {id:'EMP-014',name:'何涛',dept:'行政部',title:'人事专员'},
+  {id:'EMP-015',name:'林芸',dept:'技术部',title:'UI设计师'}
+];
+
+const SUPPLIERS = ['华为科技','联想集团','京东企业购','得力办公','中科创达'];
+const CATEGORIES = ['办公用品','IT设备','原材料'];
+
+function getApprovalSteps(amount, type) {
+  if (type === 'purchase') {
+    if (amount < 10000) return ['员工提交','经理审批','完成'];
+    if (amount <= 50000) return ['员工提交','经理审批','财务确认','总经理审批','完成'];
+    return ['员工提交','经理审批','采购部复核','财务初审','财务终审','法务审核','总经理审批','完成'];
+  } else {
+    if (amount < 2000) return ['员工提交','经理审批','完成'];
+    if (amount <= 10000) return ['员工提交','经理审批','财务审批','完成'];
+    return ['员工提交','经理审批','财务初审','财务终审','总经理审批','完成'];
+  }
+}
+
+function initData() {
+  if (localStorage.getItem('erp_init')) return;
+  const purchases = [
+    {id:'PO-2026-001',supplier:'华为科技',category:'IT设备',amount:3500,applicant:'王磊',dept:'技术部',date:'2026-03-15',status:'approved',currentStep:3,items:[{name:'键盘',qty:5,price:700}],timeline:[{step:'员工提交',user:'王磊',time:'03-15 09:00',comment:''},{step:'经理审批',user:'李娜',time:'03-15 10:30',comment:'同意'},{step:'完成',user:'系统',time:'03-15 10:30',comment:'审批通过'}]},
+    {id:'PO-2026-002',supplier:'得力办公',category:'办公用品',amount:1200,applicant:'吴芳',dept:'行政部',date:'2026-03-16',status:'approved',currentStep:3,items:[{name:'A4打印纸',qty:20,price:45},{name:'签字笔',qty:50,price:3}],timeline:[{step:'员工提交',user:'吴芳',time:'03-16 14:00',comment:''},{step:'经理审批',user:'张伟',time:'03-16 15:00',comment:'OK'},{step:'完成',user:'系统',time:'03-16 15:00',comment:'审批通过'}]},
+    {id:'PO-2026-003',supplier:'联想集团',category:'IT设备',amount:28000,applicant:'陈晨',dept:'技术部',date:'2026-03-18',status:'pending',currentStep:2,items:[{name:'ThinkPad笔记本',qty:2,price:8000},{name:'显示器',qty:4,price:3000}],timeline:[{step:'员工提交',user:'陈晨',time:'03-18 10:00',comment:''},{step:'经理审批',user:'李娜',time:'03-18 14:00',comment:'同意，确实需要'}]},
+    {id:'PO-2026-004',supplier:'京东企业购',category:'办公用品',amount:4500,applicant:'王磊',dept:'技术部',date:'2026-03-19',status:'pending',currentStep:1,items:[{name:'办公椅',qty:3,price:1500}],timeline:[{step:'员工提交',user:'王磊',time:'03-19 09:30',comment:''}]},
+    {id:'PO-2026-005',supplier:'中科创达',category:'IT设备',amount:85000,applicant:'李娜',dept:'技术部',date:'2026-03-20',status:'pending',currentStep:5,items:[{name:'服务器',qty:1,price:65000},{name:'交换机',qty:2,price:10000}],timeline:[{step:'员工提交',user:'李娜',time:'03-20 08:00',comment:''},{step:'经理审批',user:'张伟',time:'03-20 09:00',comment:'批准'},{step:'采购部复核',user:'张伟',time:'03-20 10:00',comment:'已核实'},{step:'财务初审',user:'黄丽',time:'03-20 14:00',comment:'预算充足'},{step:'财务终审',user:'黄丽',time:'03-21 09:00',comment:'确认'}]},
+    {id:'PO-2026-006',supplier:'华为科技',category:'IT设备',amount:15000,applicant:'周杰',dept:'技术部',date:'2026-03-21',status:'rejected',currentStep:2,items:[{name:'平板电脑',qty:3,price:5000}],timeline:[{step:'员工提交',user:'周杰',time:'03-21 10:00',comment:''},{step:'经理审批',user:'李娜',time:'03-21 11:00',comment:'预算不足，下季度再申请',rejected:true}]},
+    {id:'PO-2026-007',supplier:'得力办公',category:'办公用品',amount:800,applicant:'吴芳',dept:'行政部',date:'2026-03-22',status:'draft',currentStep:0,items:[{name:'文件夹',qty:30,price:15},{name:'订书机',qty:10,price:35}],timeline:[]},
+    {id:'PO-2026-008',supplier:'联想集团',category:'IT设备',amount:32000,applicant:'马超',dept:'技术部',date:'2026-03-23',status:'pending',currentStep:1,items:[{name:'工作站',qty:1,price:32000}],timeline:[{step:'员工提交',user:'马超',time:'03-23 09:00',comment:''}]},
+    {id:'PO-2026-009',supplier:'京东企业购',category:'办公用品',amount:2100,applicant:'何涛',dept:'行政部',date:'2026-03-24',status:'pending',currentStep:1,items:[{name:'碎纸机',qty:1,price:2100}],timeline:[{step:'员工提交',user:'何涛',time:'03-24 11:00',comment:''}]},
+    {id:'PO-2026-010',supplier:'华为科技',category:'IT设备',amount:56000,applicant:'孙鹏',dept:'技术部',date:'2026-03-25',status:'pending',currentStep:3,items:[{name:'会议平板',qty:2,price:28000}],timeline:[{step:'员工提交',user:'孙鹏',time:'03-25 08:30',comment:''},{step:'经理审批',user:'李娜',time:'03-25 09:30',comment:'同意'},{step:'采购部复核',user:'张伟',time:'03-25 14:00',comment:'已确认'}]},
+    {id:'PO-2026-011',supplier:'中科创达',category:'原材料',amount:7500,applicant:'刘洋',dept:'销售部',date:'2026-03-26',status:'pending',currentStep:1,items:[{name:'样品材料',qty:10,price:750}],timeline:[{step:'员工提交',user:'刘洋',time:'03-26 10:00',comment:''}]},
+    {id:'PO-2026-012',supplier:'得力办公',category:'办公用品',amount:600,applicant:'林芸',dept:'技术部',date:'2026-03-27',status:'approved',currentStep:3,items:[{name:'马克笔',qty:20,price:15},{name:'白板',qty:2,price:150}],timeline:[{step:'员工提交',user:'林芸',time:'03-27 09:00',comment:''},{step:'经理审批',user:'李娜',time:'03-27 09:30',comment:'OK'},{step:'完成',user:'系统',time:'03-27 09:30',comment:'审批通过'}]}
+  ];
+  const expenses = [
+    {id:'EX-2026-001',applicant:'王磊',dept:'技术部',type:'差旅',amount:3500,date:'2026-03-14',desc:'北京出差3天住宿交通',status:'approved',currentStep:3,timeline:[{step:'员工提交',user:'王磊',time:'03-14 18:00',comment:''},{step:'经理审批',user:'李娜',time:'03-15 09:00',comment:'同意'},{step:'完成',user:'系统',time:'03-15 09:00',comment:'已打款'}]},
+    {id:'EX-2026-002',applicant:'陈晨',dept:'技术部',type:'餐饮',amount:450,date:'2026-03-16',desc:'团队聚餐费用',status:'approved',currentStep:3,timeline:[{step:'员工提交',user:'陈晨',time:'03-16 20:00',comment:''},{step:'经理审批',user:'李娜',time:'03-17 09:00',comment:'OK'},{step:'完成',user:'系统',time:'03-17 09:00',comment:'已打款'}]},
+    {id:'EX-2026-003',applicant:'刘洋',dept:'销售部',type:'交通',amount:1200,date:'2026-03-18',desc:'客户拜访打车费',status:'pending',currentStep:1,timeline:[{step:'员工提交',user:'刘洋',time:'03-18 17:00',comment:''}]},
+    {id:'EX-2026-004',applicant:'孙鹏',dept:'技术部',type:'办公',amount:5800,date:'2026-03-20',desc:'采购人体工学椅和升降桌',status:'pending',currentStep:2,timeline:[{step:'员工提交',user:'孙鹏',time:'03-20 10:00',comment:''},{step:'经理审批',user:'李娜',time:'03-20 14:00',comment:'同意'}]},
+    {id:'EX-2026-005',applicant:'马超',dept:'技术部',type:'差旅',amount:12000,date:'2026-03-22',desc:'深圳参加技术大会5天',status:'pending',currentStep:1,timeline:[{step:'员工提交',user:'马超',time:'03-22 09:00',comment:''}]},
+    {id:'EX-2026-006',applicant:'郑强',dept:'销售部',type:'餐饮',amount:800,date:'2026-03-23',desc:'客户宴请',status:'rejected',currentStep:2,timeline:[{step:'员工提交',user:'郑强',time:'03-23 19:00',comment:''},{step:'经理审批',user:'赵敏',time:'03-24 09:00',comment:'请提供发票',rejected:true}]},
+    {id:'EX-2026-007',applicant:'吴芳',dept:'行政部',type:'办公',amount:350,date:'2026-03-25',desc:'购买绿植',status:'pending',currentStep:1,timeline:[{step:'员工提交',user:'吴芳',time:'03-25 11:00',comment:''}]},
+    {id:'EX-2026-008',applicant:'何涛',dept:'行政部',type:'交通',amount:180,date:'2026-03-26',desc:'快递费报销',status:'draft',currentStep:0,timeline:[]}
+  ];
+  const notifications = [
+    {id:1,type:'pending',title:'采购单待审批',desc:'PO-2026-004 ¥4,500 等待您的审批',time:'10分钟前',read:false,link:{page:'purchase',id:'PO-2026-004'}},
+    {id:2,type:'pending',title:'报销单待审批',desc:'EX-2026-003 ¥1,200 等待您的审批',time:'30分钟前',read:false,link:{page:'expense',id:'EX-2026-003'}},
+    {id:3,type:'done',title:'采购审批通过',desc:'PO-2026-001 ¥3,500 已通过全部审批',time:'2小时前',read:false,link:{page:'purchase',id:'PO-2026-001'}},
+    {id:4,type:'pending',title:'采购单待审批',desc:'PO-2026-008 ¥32,000 等待您的审批',time:'3小时前',read:false,link:{page:'purchase',id:'PO-2026-008'}},
+    {id:5,type:'done',title:'报销已打款',desc:'EX-2026-001 ¥3,500 已打款至您的账户',time:'1天前',read:false,link:{page:'expense',id:'EX-2026-001'}}
+  ];
+  localStorage.setItem('erp_purchases', JSON.stringify(purchases));
+  localStorage.setItem('erp_expenses', JSON.stringify(expenses));
+  localStorage.setItem('erp_notifications', JSON.stringify(notifications));
+  localStorage.setItem('erp_init', '1');
+}
+
+function getData(key) { return JSON.parse(localStorage.getItem('erp_'+key) || '[]'); }
+function setData(key, val) { localStorage.setItem('erp_'+key, JSON.stringify(val)); }
+
+// ==================== STATE ====================
+let currentUser = null;
+let currentPage = 'dashboard';
+let purchaseSort = { col: null, dir: 'asc' };
+let purchasePage = 1;
+let expensePage = 1;
+let purchaseFilter = { status: 'all', search: '' };
+let expenseFilter = { status: 'all', search: '' };
+let selectedPurchases = new Set();
+
+// ==================== LOGIN ====================
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  let valid = true;
+  document.getElementById('loginError').classList.remove('show');
+  document.getElementById('userError').classList.remove('show');
+  document.getElementById('passError').classList.remove('show');
+  document.getElementById('loginUser').classList.remove('error');
+  document.getElementById('loginPass').classList.remove('error');
+  if (!u) { document.getElementById('userError').classList.add('show'); document.getElementById('loginUser').classList.add('error'); valid = false; }
+  if (!p) { document.getElementById('passError').classList.add('show'); document.getElementById('loginPass').classList.add('error'); valid = false; }
+  if (!valid) return;
+  const user = USERS[u];
+  if (!user || user.pass !== p) { document.getElementById('loginError').classList.add('show'); return; }
+  const btn = document.getElementById('loginBtn');
+  btn.classList.add('loading');
+  btn.textContent = '登录中...';
+  setTimeout(() => { enterApp(u); }, 500);
+}
+
+function quickLogin(role) {
+  document.getElementById('loginUser').value = role;
+  document.getElementById('loginPass').value = USERS[role].pass;
+  doLogin();
+}
+
+document.getElementById('pwdToggle').onclick = function() {
+  const inp = document.getElementById('loginPass');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  this.textContent = inp.type === 'password' ? '👁' : '🙈';
+};
+
+document.getElementById('loginUser').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+document.getElementById('loginPass').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+function enterApp(role) {
+  currentUser = { ...USERS[role], id: role };
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('app').classList.add('active');
+  updateUserUI();
+  switchPage('dashboard');
+}
+
+function updateUserUI() {
+  const initial = currentUser.name[0];
+  document.getElementById('sideAvatar').textContent = initial;
+  document.getElementById('topAvatar').textContent = initial;
+  document.getElementById('sideName').textContent = currentUser.name;
+  document.getElementById('sideRole').textContent = currentUser.role;
+  updateNotifBadge();
+}
+
+function switchRole(role) {
+  currentUser = { ...USERS[role], id: role };
+  updateUserUI();
+  document.getElementById('roleMenu').classList.remove('show');
+  switchPage(currentPage);
+}
+
+function doLogout() {
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('loginPage').style.display = '';
+  document.getElementById('loginBtn').classList.remove('loading');
+  document.getElementById('loginBtn').textContent = '登 录';
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  currentUser = null;
+}
+
+function toggleRoleMenu() {
+  document.getElementById('roleMenu').classList.toggle('show');
+  document.getElementById('avatarMenu').classList.remove('show');
+}
+function toggleAvatarMenu() {
+  document.getElementById('avatarMenu').classList.toggle('show');
+  document.getElementById('roleMenu').classList.remove('show');
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.sidebar-user') && !e.target.closest('.role-menu')) document.getElementById('roleMenu').classList.remove('show');
+  if (!e.target.closest('.topbar-avatar')) document.getElementById('avatarMenu').classList.remove('show');
+});
+
+// ==================== NAVIGATION ====================
+function switchPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.toggle('active', n.dataset.page === page));
+  const titles = { dashboard: '仪表盘', purchase: '采购管理', expense: '财务报销' };
+  document.getElementById('pageTitle').textContent = titles[page];
+  const content = document.getElementById('contentArea');
+  if (page === 'dashboard') renderDashboard(content);
+  else if (page === 'purchase') renderPurchase(content);
+  else if (page === 'expense') renderExpense(content);
+}
+
+// ==================== NOTIFICATIONS ====================
+function toggleNotifPanel() {
+  document.getElementById('notifOverlay').classList.toggle('show');
+  document.getElementById('notifPanel').classList.toggle('show');
+  if (document.getElementById('notifPanel').classList.contains('show')) renderNotifs();
+}
+function updateNotifBadge() {
+  const notifs = getData('notifications');
+  const unread = notifs.filter(n => !n.read).length;
+  const badge = document.getElementById('notifBadge');
+  badge.textContent = unread;
+  badge.style.display = unread > 0 ? 'flex' : 'none';
+}
+function renderNotifs(filter='all') {
+  const notifs = getData('notifications');
+  const filtered = filter === 'all' ? notifs : notifs.filter(n => n.type === filter);
+  document.getElementById('notifList').innerHTML = filtered.map(n => `
+    <div class="notif-item ${n.read?'':'unread'}" onclick="notifClick(${n.id})">
+      <div class="notif-content">
+        <div class="notif-title">${n.title}</div>
+        <div class="notif-desc">${n.desc}</div>
+        <div class="notif-time">${n.time}</div>
+      </div>
+    </div>
+  `).join('') || '<div style="padding:40px;text-align:center;color:#999">暂无通知</div>';
+}
+function filterNotifs(filter, el) {
+  document.querySelectorAll('.notif-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  renderNotifs(filter);
+}
+function notifClick(id) {
+  const notifs = getData('notifications');
+  const n = notifs.find(x => x.id === id);
+  if (n) { n.read = true; setData('notifications', notifs); updateNotifBadge(); }
+  toggleNotifPanel();
+  if (n && n.link) { switchPage(n.link.page); setTimeout(() => showDetail(n.link.page, n.link.id), 100); }
+}
+function markAllRead() {
+  const notifs = getData('notifications');
+  notifs.forEach(n => n.read = true);
+  setData('notifications', notifs);
+  updateNotifBadge();
+  renderNotifs();
+}
+
+// ==================== GLOBAL SEARCH ====================
+function globalSearchHandler(e) {
+  const q = e.target.value.trim();
+  if (e.key === 'Enter' && q) {
+    if (q.startsWith('PO')) { switchPage('purchase'); purchaseFilter.search = q; renderPurchase(document.getElementById('contentArea')); }
+    else if (q.startsWith('EX')) { switchPage('expense'); expenseFilter.search = q; renderExpense(document.getElementById('contentArea')); }
+  }
+}
+
+// ==================== DASHBOARD ====================
+function renderDashboard(el) {
+  const purchases = getData('purchases');
+  const expenses = getData('expenses');
+  const pendingCount = purchases.filter(p=>p.status==='pending').length + expenses.filter(e=>e.status==='pending').length;
+  const totalPurchase = purchases.filter(p=>p.status==='approved').reduce((s,p)=>s+p.amount,0);
+  const totalExpense = expenses.filter(e=>e.status==='approved').reduce((s,e)=>s+e.amount,0);
+
+  const months = ['10月','11月','12月','1月','2月','3月'];
+  const barData = [45000,62000,38000,71000,55000,totalPurchase||86500];
+  const maxBar = Math.max(...barData);
+  const depts = [{name:'技术部',pct:45,color:'#1a73e8'},{name:'销售部',pct:25,color:'#34a853'},{name:'行政部',pct:30,color:'#f59e0b'}];
+  const conicGrad = `conic-gradient(#1a73e8 0% 45%, #34a853 45% 70%, #f59e0b 70% 100%)`;
+
+  const activities = purchases.filter(p=>p.timeline.length>0).flatMap(p=>p.timeline.map(t=>({...t,poId:p.id}))).slice(-5).reverse();
+
+  const todoItems = [];
+  if (currentUser.id === 'admin') {
+    purchases.filter(p=>p.status==='pending').forEach(p=> todoItems.push({text:`审批 ${p.id} ¥${p.amount.toLocaleString()}`,page:'purchase',id:p.id}));
+    expenses.filter(e=>e.status==='pending').forEach(e=> todoItems.push({text:`审批 ${e.id} ¥${e.amount.toLocaleString()}`,page:'expense',id:e.id}));
+  } else if (currentUser.id === 'manager') {
+    purchases.filter(p=>p.status==='pending'&&p.dept===currentUser.dept).forEach(p=>todoItems.push({text:`审批 ${p.id} ¥${p.amount.toLocaleString()}`,page:'purchase',id:p.id}));
+  } else {
+    purchases.filter(p=>p.applicant===currentUser.name&&p.status==='pending').forEach(p=>todoItems.push({text:`跟进 ${p.id}`,page:'purchase',id:p.id}));
+  }
+
+  el.innerHTML = `
+    <div class="stats-row">
+      <div class="stat-card" onclick="switchPage('purchase')"><div class="stat-label">本月采购额</div><div class="stat-value">¥${(totalPurchase||286500).toLocaleString()}</div><div class="stat-change up">↑ 8.2%</div></div>
+      <div class="stat-card" onclick="switchPage('purchase')"><div class="stat-label">待审批</div><div class="stat-value" style="color:var(--warning)">${pendingCount}</div><div class="stat-change">需要处理</div></div>
+      <div class="stat-card" onclick="switchPage('expense')"><div class="stat-label">本月报销</div><div class="stat-value">¥${(totalExpense||42300).toLocaleString()}</div><div class="stat-change up">↑ 3.1%</div></div>
+      <div class="stat-card"><div class="stat-label">员工总数</div><div class="stat-value">${EMPLOYEES.length}</div><div class="stat-change">3个部门</div></div>
+    </div>
+    <div class="charts-row">
+      <div class="chart-card"><h3>近6个月采购趋势</h3><div class="bar-chart">${months.map((m,i)=>`<div class="bar-group"><div class="bar" style="height:${barData[i]/maxBar*100}%"><div class="tooltip">¥${barData[i].toLocaleString()}</div></div><div class="bar-label">${m}</div></div>`).join('')}</div></div>
+      <div class="chart-card"><h3>部门采购占比</h3><div class="donut-chart" style="background:${conicGrad}"><div class="donut-center">总计</div></div><div class="donut-legend">${depts.map(d=>`<div class="legend-item"><div class="legend-dot" style="background:${d.color}"></div>${d.name} ${d.pct}%</div>`).join('')}</div></div>
+    </div>
+    <div class="lists-row">
+      <div class="list-card"><h3>最近审批动态</h3>${activities.map(a=>`<div class="activity-item"><span>${a.user} ${a.step} ${a.poId||''}</span><span class="activity-time">${a.time}</span></div>`).join('')||'<div style="color:#999;padding:12px">暂无动态</div>'}</div>
+      <div class="list-card"><h3>我的待办</h3>${todoItems.slice(0,5).map(t=>`<div class="todo-item" onclick="switchPage('${t.page}');setTimeout(()=>showDetail('${t.page}','${t.id}'),100)"><span>${t.text}</span><span style="color:var(--primary);font-size:12px">查看 →</span></div>`).join('')||'<div style="color:#999;padding:12px">暂无待办 ✅</div>'}</div>
+    </div>
+  `;
+}
+
+// ==================== PURCHASE ====================
+function getPurchases() {
+  let data = getData('purchases');
+  if (currentUser.id === 'staff') data = data.filter(p => p.applicant === currentUser.name);
+  else if (currentUser.id === 'manager') data = data.filter(p => p.dept === currentUser.dept);
+  if (purchaseFilter.status !== 'all') data = data.filter(p => p.status === purchaseFilter.status);
+  if (purchaseFilter.search) data = data.filter(p => p.id.includes(purchaseFilter.search) || p.supplier.includes(purchaseFilter.search));
+  if (purchaseSort.col) {
+    data.sort((a,b) => {
+      let va = a[purchaseSort.col], vb = b[purchaseSort.col];
+      if (typeof va === 'number') return purchaseSort.dir === 'asc' ? va-vb : vb-va;
+      return purchaseSort.dir === 'asc' ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
+    });
+  }
+  return data;
+}
+
+function renderPurchase(el) {
+  const data = getPurchases();
+  const total = data.length;
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  purchasePage = Math.min(purchasePage, totalPages);
+  const start = (purchasePage - 1) * pageSize;
+  const pageData = data.slice(start, start + pageSize);
+  const statusMap = {draft:'草稿',pending:'审批中',approved:'已通过',rejected:'已驳回'};
+  const tagMap = {draft:'tag-draft',pending:'tag-pending',approved:'tag-approved',rejected:'tag-rejected'};
+
+  const canCreate = currentUser.id !== 'manager' || true;
+  const hasSelected = selectedPurchases.size > 0;
+
+  el.innerHTML = `
+    <div class="page-header"><h2>采购管理</h2>${canCreate?'<button class="btn btn-primary" onclick="showNewPurchase()">+ 新建采购单</button>':''}</div>
+    <div class="filter-bar">
+      <select onchange="purchaseFilter.status=this.value;purchasePage=1;renderPurchase(document.getElementById('contentArea'))">
+        <option value="all">全部状态</option><option value="draft" ${purchaseFilter.status==='draft'?'selected':''}>草稿</option>
+        <option value="pending" ${purchaseFilter.status==='pending'?'selected':''}>审批中</option>
+        <option value="approved" ${purchaseFilter.status==='approved'?'selected':''}>已通过</option>
+        <option value="rejected" ${purchaseFilter.status==='rejected'?'selected':''}>已驳回</option>
+      </select>
+      <input type="text" placeholder="搜索单号/供应商..." value="${purchaseFilter.search}" oninput="purchaseFilter.search=this.value;purchasePage=1;renderPurchase(document.getElementById('contentArea'))">
+      <button class="btn btn-ghost btn-sm" onclick="purchaseFilter={status:'all',search:''};purchasePage=1;renderPurchase(document.getElementById('contentArea'))">重置</button>
+      ${hasSelected?`<button class="btn btn-success btn-sm" onclick="batchApprove()">批量审批 (${selectedPurchases.size})</button>`:''}
+    </div>
+    <div class="table-card">
+      ${hasSelected?`<div class="batch-bar">已选择 ${selectedPurchases.size} 项</div>`:''}
+      <table>
+        <thead><tr>
+          <th style="width:40px"><input type="checkbox" class="checkbox" onchange="toggleAllPurchases(this)" ${selectedPurchases.size===pageData.length&&pageData.length>0?'checked':''}></th>
+          <th class="sortable ${purchaseSort.col==='id'?'sort-'+purchaseSort.dir:''}" onclick="sortPurchase('id')">采购单号</th>
+          <th>供应商</th><th>品类</th>
+          <th class="sortable ${purchaseSort.col==='amount'?'sort-'+purchaseSort.dir:''}" onclick="sortPurchase('amount')">金额</th>
+          <th>申请人</th><th>状态</th><th>审批进度</th><th>操作</th>
+        </tr></thead>
+        <tbody>${pageData.map(p => {
+          const steps = getApprovalSteps(p.amount, 'purchase');
+          const progress = p.status==='approved'?steps.length:p.currentStep;
+          return `<tr>
+            <td><input type="checkbox" class="checkbox" ${selectedPurchases.has(p.id)?'checked':''} onchange="togglePurchaseSelect('${p.id}')"></td>
+            <td style="font-weight:500">${p.id}</td><td>${p.supplier}</td><td>${p.category}</td>
+            <td>¥${p.amount.toLocaleString()}</td><td>${p.applicant}</td>
+            <td><span class="tag ${tagMap[p.status]}">${statusMap[p.status]}</span></td>
+            <td><div class="mini-progress"><div class="mini-progress-bar"><div class="mini-progress-fill" style="width:${progress/steps.length*100}%"></div></div>${progress}/${steps.length}</div></td>
+            <td><button class="btn btn-ghost btn-sm" onclick="showDetail('purchase','${p.id}')">查看</button></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>
+      <div class="pagination">
+        <button ${purchasePage<=1?'disabled':''} onclick="purchasePage--;renderPurchase(document.getElementById('contentArea'))">上一页</button>
+        <span class="page-info">${purchasePage} / ${totalPages}（共${total}条）</span>
+        <button ${purchasePage>=totalPages?'disabled':''} onclick="purchasePage++;renderPurchase(document.getElementById('contentArea'))">下一页</button>
+      </div>
+    </div>
+  `;
+}
+
+function sortPurchase(col) {
+  if (purchaseSort.col === col) purchaseSort.dir = purchaseSort.dir === 'asc' ? 'desc' : 'asc';
+  else { purchaseSort.col = col; purchaseSort.dir = 'asc'; }
+  renderPurchase(document.getElementById('contentArea'));
+}
+function togglePurchaseSelect(id) { selectedPurchases.has(id) ? selectedPurchases.delete(id) : selectedPurchases.add(id); renderPurchase(document.getElementById('contentArea')); }
+function toggleAllPurchases(cb) { const data=getPurchases(); const pageData=data.slice((purchasePage-1)*10,(purchasePage-1)*10+10); if(cb.checked) pageData.forEach(p=>selectedPurchases.add(p.id)); else pageData.forEach(p=>selectedPurchases.delete(p.id)); renderPurchase(document.getElementById('contentArea')); }
+function batchApprove() { selectedPurchases.forEach(id=>approveItem('purchase',id)); selectedPurchases.clear(); renderPurchase(document.getElementById('contentArea')); }
+
+// ==================== EXPENSE ====================
+function getExpenses() {
+  let data = getData('expenses');
+  if (currentUser.id === 'staff') data = data.filter(e => e.applicant === currentUser.name);
+  else if (currentUser.id === 'manager') data = data.filter(e => e.dept === currentUser.dept);
+  if (expenseFilter.status !== 'all') data = data.filter(e => e.status === expenseFilter.status);
+  if (expenseFilter.search) data = data.filter(e => e.id.includes(expenseFilter.search));
+  return data;
+}
+
+function renderExpense(el) {
+  const data = getExpenses();
+  const total = data.length;
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  expensePage = Math.min(expensePage, totalPages);
+  const pageData = data.slice((expensePage-1)*pageSize, (expensePage-1)*pageSize+pageSize);
+  const statusMap = {draft:'草稿',pending:'审批中',approved:'已通过',rejected:'已驳回'};
+  const tagMap = {draft:'tag-draft',pending:'tag-pending',approved:'tag-approved',rejected:'tag-rejected'};
+
+  el.innerHTML = `
+    <div class="page-header"><h2>财务报销</h2><button class="btn btn-primary" onclick="showNewExpense()">+ 新建报销</button></div>
+    <div class="filter-bar">
+      <select onchange="expenseFilter.status=this.value;expensePage=1;renderExpense(document.getElementById('contentArea'))">
+        <option value="all">全部状态</option><option value="draft" ${expenseFilter.status==='draft'?'selected':''}>草稿</option>
+        <option value="pending" ${expenseFilter.status==='pending'?'selected':''}>审批中</option>
+        <option value="approved" ${expenseFilter.status==='approved'?'selected':''}>已通过</option>
+        <option value="rejected" ${expenseFilter.status==='rejected'?'selected':''}>已驳回</option>
+      </select>
+      <input type="text" placeholder="搜索单号..." value="${expenseFilter.search}" oninput="expenseFilter.search=this.value;expensePage=1;renderExpense(document.getElementById('contentArea'))">
+      <button class="btn btn-ghost btn-sm" onclick="expenseFilter={status:'all',search:''};expensePage=1;renderExpense(document.getElementById('contentArea'))">重置</button>
+    </div>
+    <div class="table-card">
+      <table>
+        <thead><tr><th>报销单号</th><th>申请人</th><th>类型</th><th>金额</th><th>日期</th><th>状态</th><th>审批进度</th><th>操作</th></tr></thead>
+        <tbody>${pageData.map(e => {
+          const steps = getApprovalSteps(e.amount, 'expense');
+          const progress = e.status==='approved'?steps.length:e.currentStep;
+          return `<tr>
+            <td style="font-weight:500">${e.id}</td><td>${e.applicant}</td><td>${e.type}</td>
+            <td>¥${e.amount.toLocaleString()}</td><td>${e.date}</td>
+            <td><span class="tag ${tagMap[e.status]}">${statusMap[e.status]}</span></td>
+            <td><div class="mini-progress"><div class="mini-progress-bar"><div class="mini-progress-fill" style="width:${progress/steps.length*100}%"></div></div>${progress}/${steps.length}</div></td>
+            <td><button class="btn btn-ghost btn-sm" onclick="showDetail('expense','${e.id}')">查看</button></td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>
+      <div class="pagination">
+        <button ${expensePage<=1?'disabled':''} onclick="expensePage--;renderExpense(document.getElementById('contentArea'))">上一页</button>
+        <span class="page-info">${expensePage} / ${totalPages}（共${total}条）</span>
+        <button ${expensePage>=totalPages?'disabled':''} onclick="expensePage++;renderExpense(document.getElementById('contentArea'))">下一页</button>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== DETAIL / APPROVAL FLOW ====================
+function showDetail(type, id) {
+  const data = getData(type === 'purchase' ? 'purchases' : 'expenses');
+  const item = data.find(d => d.id === id);
+  if (!item) return;
+  const steps = getApprovalSteps(item.amount, type);
+  const canApprove = item.status === 'pending' && (currentUser.id === 'admin' || (currentUser.id === 'manager' && item.dept === currentUser.dept));
+
+  let detailHtml = '';
+  if (type === 'purchase') {
+    detailHtml = `
+      <div class="detail-grid">
+        <div class="detail-item"><div class="detail-label">采购单号</div><div class="detail-value">${item.id}</div></div>
+        <div class="detail-item"><div class="detail-label">供应商</div><div class="detail-value">${item.supplier}</div></div>
+        <div class="detail-item"><div class="detail-label">品类</div><div class="detail-value">${item.category}</div></div>
+        <div class="detail-item"><div class="detail-label">总金额</div><div class="detail-value" style="color:var(--primary);font-size:18px">¥${item.amount.toLocaleString()}</div></div>
+        <div class="detail-item"><div class="detail-label">申请人</div><div class="detail-value">${item.applicant}</div></div>
+        <div class="detail-item"><div class="detail-label">申请日期</div><div class="detail-value">${item.date}</div></div>
+      </div>
+      <h4 style="margin-bottom:8px">采购明细</h4>
+      <table class="items-table"><thead><tr><th>物料名称</th><th>数量</th><th>单价</th><th>小计</th></tr></thead>
+      <tbody>${item.items.map(i=>`<tr><td>${i.name}</td><td>${i.qty}</td><td>¥${i.price.toLocaleString()}</td><td>¥${(i.qty*i.price).toLocaleString()}</td></tr>`).join('')}</tbody></table>
+    `;
+  } else {
+    detailHtml = `
+      <div class="detail-grid">
+        <div class="detail-item"><div class="detail-label">报销单号</div><div class="detail-value">${item.id}</div></div>
+        <div class="detail-item"><div class="detail-label">类型</div><div class="detail-value">${item.type}</div></div>
+        <div class="detail-item"><div class="detail-label">金额</div><div class="detail-value" style="color:var(--primary);font-size:18px">¥${item.amount.toLocaleString()}</div></div>
+        <div class="detail-item"><div class="detail-label">申请人</div><div class="detail-value">${item.applicant}</div></div>
+        <div class="detail-item"><div class="detail-label">日期</div><div class="detail-value">${item.date}</div></div>
+        <div class="detail-item"><div class="detail-label">说明</div><div class="detail-value">${item.desc}</div></div>
+      </div>
+    `;
+  }
+
+  const flowHtml = `
+    <div class="approval-flow">
+      <h4>审批流程（${steps.length}步）</h4>
+      <div class="flow-steps">
+        ${steps.map((s, i) => {
+          let cls = '';
+          if (i < item.currentStep) cls = 'done';
+          else if (i === item.currentStep && item.status === 'pending') cls = 'current';
+          else if (item.timeline[i] && item.timeline[i].rejected) cls = 'rejected';
+          const icon = cls==='done'?'✓':cls==='rejected'?'✕':(i+1);
+          const connector = i < steps.length - 1 ? `<div class="step-connector ${i<item.currentStep?'done':''}"></div>` : '';
+          return `<div class="flow-step"><div class="step-node"><div class="step-circle ${cls}">${icon}</div><div class="step-label">${s}</div></div>${connector}</div>`;
+        }).join('')}
+      </div>
+      <div class="timeline" style="margin-top:16px">
+        ${item.timeline.map(t => `
+          <div class="timeline-item">
+            <div class="timeline-dot ${t.rejected?'rejected':''}"></div>
+            <div class="timeline-content">
+              <div class="timeline-header">${t.user} · ${t.step}</div>
+              <div class="timeline-time">${t.time}</div>
+              ${t.comment?`<div class="timeline-comment">${t.comment}</div>`:''}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+
+  const actionHtml = canApprove ? `
+    <div style="display:flex;gap:8px;margin-top:20px">
+      <button class="btn btn-success" onclick="approveItem('${type}','${item.id}');closeModal();switchPage('${currentPage}')">✓ 通过</button>
+      <button class="btn btn-danger" onclick="showRejectModal('${type}','${item.id}')">✕ 驳回</button>
+    </div>
+  ` : '';
+
+  openModal(`${type==='purchase'?'采购':'报销'}详情 - ${item.id}`, detailHtml + flowHtml + actionHtml);
+}
+
+function approveItem(type, id) {
+  const key = type === 'purchase' ? 'purchases' : 'expenses';
+  const data = getData(key);
+  const item = data.find(d => d.id === id);
+  if (!item || item.status !== 'pending') return;
+  const steps = getApprovalSteps(item.amount, type);
+  item.currentStep++;
+  const now = new Date();
+  const timeStr = `${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  item.timeline.push({ step: steps[item.currentStep-1]||'审批', user: currentUser.name, time: timeStr, comment: '同意' });
+  if (item.currentStep >= steps.length) { item.status = 'approved'; }
+  setData(key, data);
+}
+
+function showRejectModal(type, id) {
+  const mc = document.getElementById('modalContent');
+  mc.innerHTML = `
+    <div class="modal-header"><h3>驳回原因</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px">请填写驳回原因（必填）：</p>
+      <div class="reject-input"><textarea id="rejectReason" placeholder="请输入驳回原因..."></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+      <button class="btn btn-danger" onclick="doReject('${type}','${id}')">确认驳回</button>
+    </div>
+  `;
+}
+
+function doReject(type, id) {
+  const reason = document.getElementById('rejectReason').value.trim();
+  if (!reason) { document.getElementById('rejectReason').style.borderColor = 'var(--danger)'; return; }
+  const key = type === 'purchase' ? 'purchases' : 'expenses';
+  const data = getData(key);
+  const item = data.find(d => d.id === id);
+  if (!item) return;
+  item.status = 'rejected';
+  const now = new Date();
+  const timeStr = `${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const steps = getApprovalSteps(item.amount, type);
+  item.timeline.push({ step: steps[item.currentStep]||'审批', user: currentUser.name, time: timeStr, comment: reason, rejected: true });
+  setData(key, data);
+  closeModal();
+  switchPage(currentPage);
+}
+
+// ==================== NEW PURCHASE ====================
+let newPurchaseItems = [{ name: '', qty: 1, price: 0 }];
+
+function showNewPurchase() {
+  newPurchaseItems = [{ name: '', qty: 1, price: 0 }];
+  renderNewPurchaseModal();
+}
+
+function renderNewPurchaseModal() {
+  const total = newPurchaseItems.reduce((s,i) => s + (i.qty * i.price), 0);
+  openModal('新建采购单', `
+    <div class="form-row">
+      <label>供应商 <span class="required">*</span></label>
+      <select id="np_supplier"><option value="">请选择</option>${SUPPLIERS.map(s=>`<option>${s}</option>`).join('')}</select>
+      <div class="field-error" id="np_supplier_err">请选择供应商</div>
+    </div>
+    <div class="form-row">
+      <label>品类 <span class="required">*</span></label>
+      <select id="np_category"><option value="">请选择</option>${CATEGORIES.map(c=>`<option>${c}</option>`).join('')}</select>
+      <div class="field-error" id="np_category_err">请选择品类</div>
+    </div>
+    <div class="form-row">
+      <label>采购明细 <span class="required">*</span></label>
+      <table class="items-table">
+        <thead><tr><th>物料名称</th><th style="width:80px">数量</th><th style="width:100px">单价</th><th style="width:80px">小计</th><th style="width:30px"></th></tr></thead>
+        <tbody id="np_items">${newPurchaseItems.map((item, i) => `
+          <tr>
+            <td><input value="${item.name}" onchange="newPurchaseItems[${i}].name=this.value"></td>
+            <td><input type="number" min="1" value="${item.qty}" onchange="newPurchaseItems[${i}].qty=parseInt(this.value)||1;updateNewPurchaseTotal()"></td>
+            <td><input type="number" min="0" value="${item.price}" onchange="newPurchaseItems[${i}].price=parseFloat(this.value)||0;updateNewPurchaseTotal()"></td>
+            <td>¥${(item.qty * item.price).toLocaleString()}</td>
+            <td>${newPurchaseItems.length>1?`<button class="remove-item" onclick="newPurchaseItems.splice(${i},1);renderNewPurchaseModal()">✕</button>`:''}</td>
+          </tr>
+        `).join('')}</tbody>
+      </table>
+      <button class="add-item-btn" onclick="newPurchaseItems.push({name:'',qty:1,price:0});renderNewPurchaseModal()">+ 添加明细</button>
+      <div class="total-row" id="np_total">合计：¥${total.toLocaleString()}</div>
+    </div>
+    <div class="form-row">
+      <label>备注</label>
+      <textarea id="np_remark" placeholder="选填"></textarea>
+    </div>
+  `, `
+    <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+    <button class="btn btn-ghost" onclick="savePurchase('draft')">保存草稿</button>
+    <button class="btn btn-primary" onclick="savePurchase('pending')">提交审批</button>
+  `);
+}
+
+function updateNewPurchaseTotal() {
+  const total = newPurchaseItems.reduce((s,i) => s + (i.qty * i.price), 0);
+  const el = document.getElementById('np_total');
+  if (el) el.textContent = `合计：¥${total.toLocaleString()}`;
+}
+
+function savePurchase(status) {
+  const supplier = document.getElementById('np_supplier').value;
+  const category = document.getElementById('np_category').value;
+  let valid = true;
+  document.querySelectorAll('.field-error').forEach(e=>e.classList.remove('show'));
+  document.querySelectorAll('select.error,input.error').forEach(e=>e.classList.remove('error'));
+  if (!supplier) { document.getElementById('np_supplier_err').classList.add('show'); document.getElementById('np_supplier').classList.add('error'); valid = false; }
+  if (!category) { document.getElementById('np_category_err').classList.add('show'); document.getElementById('np_category').classList.add('error'); valid = false; }
+  if (!newPurchaseItems.some(i => i.name.trim())) { valid = false; alert('请填写至少一项采购明细'); }
+  if (!valid) return;
+  const purchases = getData('purchases');
+  const newId = `PO-2026-${String(purchases.length + 1).padStart(3, '0')}`;
+  const total = newPurchaseItems.reduce((s,i) => s + (i.qty * i.price), 0);
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const timeStr = `${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const newPO = {
+    id: newId, supplier, category, amount: total, applicant: currentUser.name, dept: currentUser.dept, date: dateStr,
+    status, currentStep: status === 'pending' ? 1 : 0,
+    items: newPurchaseItems.filter(i => i.name.trim()),
+    timeline: status === 'pending' ? [{ step: '员工提交', user: currentUser.name, time: timeStr, comment: '' }] : []
+  };
+  purchases.push(newPO);
+  setData('purchases', purchases);
+  closeModal();
+  renderPurchase(document.getElementById('contentArea'));
+}
+
+// ==================== NEW EXPENSE ====================
+function showNewExpense() {
+  openModal('新建报销', `
+    <div class="form-row">
+      <label>报销类型 <span class="required">*</span></label>
+      <select id="ne_type"><option value="">请选择</option><option>差旅</option><option>餐饮</option><option>办公</option><option>交通</option></select>
+      <div class="field-error" id="ne_type_err">请选择报销类型</div>
+    </div>
+    <div class="form-row">
+      <label>发生日期 <span class="required">*</span></label>
+      <input type="date" id="ne_date">
+      <div class="field-error" id="ne_date_err">请选择日期</div>
+    </div>
+    <div class="form-row">
+      <label>金额 <span class="required">*</span></label>
+      <input type="number" id="ne_amount" min="0" placeholder="0.00">
+      <div class="field-error" id="ne_amount_err">请输入金额</div>
+    </div>
+    <div class="form-row">
+      <label>费用说明 <span class="required">*</span></label>
+      <textarea id="ne_desc" placeholder="请描述费用用途（至少5个字）"></textarea>
+      <div class="field-error" id="ne_desc_err">请输入至少5个字的说明</div>
+    </div>
+    <div class="form-row">
+      <label>附件</label>
+      <button class="btn btn-ghost btn-sm" onclick="this.textContent='📎 已上传: receipt.jpg';this.style.color='var(--success)'">📎 上传附件</button>
+    </div>
+  `, `
+    <button class="btn btn-ghost" onclick="closeModal()">取消</button>
+    <button class="btn btn-primary" onclick="saveExpense()">提交报销</button>
+  `);
+}
+
+function saveExpense() {
+  const type = document.getElementById('ne_type').value;
+  const date = document.getElementById('ne_date').value;
+  const amount = parseFloat(document.getElementById('ne_amount').value) || 0;
+  const desc = document.getElementById('ne_desc').value.trim();
+  let valid = true;
+  document.querySelectorAll('.field-error').forEach(e=>e.classList.remove('show'));
+  if (!type) { document.getElementById('ne_type_err').classList.add('show'); valid = false; }
+  if (!date) { document.getElementById('ne_date_err').classList.add('show'); valid = false; }
+  if (amount <= 0) { document.getElementById('ne_amount_err').classList.add('show'); valid = false; }
+  if (desc.length < 5) { document.getElementById('ne_desc_err').classList.add('show'); valid = false; }
+  if (!valid) return;
+  const expenses = getData('expenses');
+  const newId = `EX-2026-${String(expenses.length + 1).padStart(3, '0')}`;
+  const now = new Date();
+  const timeStr = `${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  expenses.push({
+    id: newId, applicant: currentUser.name, dept: currentUser.dept, type, amount, date, desc,
+    status: 'pending', currentStep: 1,
+    timeline: [{ step: '员工提交', user: currentUser.name, time: timeStr, comment: '' }]
+  });
+  setData('expenses', expenses);
+  closeModal();
+  renderExpense(document.getElementById('contentArea'));
+}
+
+// ==================== MODAL ====================
+function openModal(title, body, footer) {
+  const mc = document.getElementById('modalContent');
+  mc.innerHTML = `
+    <div class="modal-header"><h3>${title}</h3><button class="modal-close" onclick="closeModal()">✕</button></div>
+    <div class="modal-body">${body}</div>
+    ${footer ? `<div class="modal-footer">${footer}</div>` : ''}
+  `;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
+
+// ==================== INIT ====================
+initData();
+</script>
+</body>
+</html>
